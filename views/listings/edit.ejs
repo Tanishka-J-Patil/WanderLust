@@ -1,0 +1,98 @@
+<%layout("/layouts/boilerplate") %>
+
+    <div class="row mt-3">
+        <div class="col-8 offset-2">
+            <h3>Edit your listing</h3>
+            <form
+             method="POST"
+             action="/listings/<%=listing._id %>?_method=PUT"
+             novalidate 
+             class="needs-validation"
+             enctype="multipart/form-data"
+             >
+                <!-- convert post request into put then install npm i method-override -->
+                <!-- "POST" primarily refers to an HTTP method used within forms to send data to a server. -->
+
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title</label>
+                    <input name="listing[title]" value="<%= listing.title %>" type="text" class="form-control"required>
+                    <!-- title is the key value pair of listing object  -->
+                     <div class="valid-feedback">Title Looks Good!</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description"
+                     class="form-label">Description</label>
+                    <textarea 
+                    name="listing[description]" 
+                    class="form-control"
+                    required> 
+                    <%=listing.description %>
+                </textarea>
+                    <div class="invalid-feedback">Please enter a short Description</div>
+                </div>
+
+
+                <div class="mb-3">
+                    Original Listing Image
+                    <br>
+                    <img src="<%= originalImageUrl %>" >
+                </div>
+
+
+                <div class="mb-3">
+                    <!-- send this to backend -->
+                    <label for="image" 
+                    class="form-label">Upload New Image</label>
+                    <input name="listing[image]" 
+                    type="file" 
+                    class="form-control">
+                </div>
+
+                <div class="row">
+
+                    <div class="mb-3 col-md-4">
+                        <label for="price" class="form-label">Price</label>
+                        <input name="listing[price]" value="<%= listing.price %>"  class="form-control"required>
+                        <!-- type="number" -->
+                        <div class="invalid-feedback">Price should be valid</div>
+                    </div>
+
+                    <div class="mb-3 col-md-8">
+                        <label for="country" class="form-label">Country</label>
+                        <input name="listing[country]" value="<%= listing.country %>" type="text" class="form-control"required>
+                        <div class="invalid-feedback">Country name should be valid</div>
+                    </div>
+
+                </div>
+
+                <div class="row">
+                <div class="mb-3 col-md-6">
+                <label class="form-label">Category</label>
+
+                <select name="listing[category]" class="form-select">
+    <option value="">Select Category</option>
+    <option value="rooms" <%= listing.category === "rooms" ? "selected" : "" %>>Rooms</option>
+    <option value="mountains" <%= listing.category === "mountains" ? "selected" : "" %>>Mountains</option>
+    <option value="farms" <%= listing.category === "farms" ? "selected" : "" %>>Farms</option>
+    <option value="arctic" <%= listing.category === "arctic" ? "selected" : "" %>>Arctic</option>
+    <option value="iconic cities" <%= listing.category === "iconic cities" ? "selected" : "" %>>Iconic Cities</option>
+    <option value="castles" <%= listing.category === "castles" ? "selected" : "" %>>Castles</option>
+    <option value="camping" <%= listing.category === "camping" ? "selected" : "" %>>Camping</option>
+</select>
+</div>
+
+
+                <div class="mb-3 col-md-6">
+                    <label for="location" class="form-label">Location</label>
+                    <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control"required>
+                    <div class="invalid-feedback">Location should be valid</div>
+                </div>
+                </div>
+
+                <button class="btn btn-dark edit-btn mt-3">Edit</button>
+
+            </form>
+        </div>
+    </div>
+    

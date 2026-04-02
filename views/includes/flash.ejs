@@ -1,0 +1,30 @@
+<% if(success && success.length){ %>
+    <!-- dont add = in above because we are not printing it is logic  -->
+    <div class="alert alert-success alert-dismissible fade show col-6 offset-3" role="alert">
+    <%=success %>
+    <!-- succes is defined in res.locals -->
+     <button 
+     type="button" 
+     class="btn-close" 
+     data-bs-dismiss="alert" 
+     aria-label="Close">
+    </button>
+</div>
+<!-- dont add = in below  -->
+<% } %>
+
+
+<% if(error && error.length){ %>
+    <!-- dont add = in above because we are not printing it is logic  -->
+    <div class="alert alert-danger alert-dismissible fade show col-6 offset-3" role="alert">
+    <%=error %>
+    <!-- succes is defined in res.locals -->
+     <button 
+     type="button" 
+     class="btn-close" 
+     data-bs-dismiss="alert" 
+     aria-label="Close">
+    </button>
+</div>
+<!-- dont add = in below  -->
+<% } %>

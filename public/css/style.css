@@ -1,0 +1,253 @@
+body {
+    font-family: "Plus Jakarta Sans", sans-serif !important;
+    /* This ensures your footer stays at the bottom even when content is short!
+   This is a common pattern for creating a **sticky footer layout**:
+  */
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    /* 1vh= 1% of screen height */
+}
+
+.container {
+    /* This creates the perfect sticky footer layout where content always fills the middle section! */
+    flex: 1;
+
+    max-width: 95% !important;  /* 👈 add this */
+    padding-left: 2rem !important;   /* 👈 add this */
+    padding-right: 2rem !important;
+}
+
+/* navbar */
+.navbar {
+    height: auto;
+    min-height: 4rem;
+    background-color: white;
+}
+
+/* icon color */
+.fa-compass {
+    color: #fe424d;
+    font-size: 2rem;
+}
+
+/* all names of navbar */
+.nav-link {
+    color: #222222 !important;
+}
+
+/* from footer links */
+.f-info-links a {
+    text-decoration: none;
+    color: #222222;
+}
+
+.f-info-links a:hover {
+    text-decoration: underline;
+}
+
+.f-info {
+    text-align: center;
+    display: flex;
+    height: 8rem;
+    background-color: #ebebeb;
+    flex-wrap: wrap;
+    justify-content: center;
+    /* align-items: space-evenly; */
+}
+
+.f-info-links,
+.f-info-socials,
+.f-info-brand {
+    width: 100%;
+    vertical-align: middle;
+    align-items: center;
+    display: flex;
+    justify-content: center;
+
+}
+
+.f-info-socials i {
+    font-size: 1.2rem;
+    margin-right: 1rem;
+}
+
+/* For cards */
+.listing-card {
+    border: none !important;
+    margin-bottom: 2rem;
+}
+
+.card-img-top {
+    border-radius: 1rem !important;
+    width: 100% !important;
+    object-fit: cover !important;
+}
+
+.card-body {
+    padding: 0 !important;
+    /* width: 100rw; */
+    flex-wrap: wrap;
+}
+
+.card-text p {
+    font-weight: 400 !important;
+}
+
+.listing_links {
+    text-decoration: none;
+}
+
+/* after cliking card some hovering */
+.card-img-overlay {
+    opacity: 0;
+}
+
+.card-img-overlay:hover {
+    opacity: 0.2;
+    background-color: white;
+}
+
+/* new page */
+.add-btn {
+    background-color: #fe424d !important;
+    border: none !important;
+}
+
+/* edit page */
+.edit-btn{
+    background-color: #fe424d !important;
+    border: none !important;
+}
+
+/* show page */
+
+.show_img{
+    height: 30vh;
+}
+
+.btns{
+    display: flex ;
+}
+
+.show-card{
+    padding-left: 0;
+    padding-right: 0;
+}
+
+
+/* map */
+
+#map { 
+    height:400px;
+    width:80vh;
+}
+
+
+/* marker */
+/* .house-icon{
+    position:absolute;
+    top:-25px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:18px;
+    color:black;
+    display:none;
+}
+
+.mapboxgl-marker:hover .house-icon{
+    display:block; */
+/* } */
+
+
+
+
+.category-select:focus {
+    outline: none;
+    border-color: #222222;
+    box-shadow: 0 0 0 0.2rem rgba(0, 0, 0, 0.1);
+}
+
+.tax-toggle{
+    border:1px solid black;
+    border-radius: 1rem;
+    height:3.2rem;
+    padding:1rem;
+    align-items: center;
+    margin-top: 0rem;
+    margin-bottom: 0rem;
+    /* margin: 1.5rem; */
+    white-space: nowrap;  
+    /* margin-left: 1rem; */
+    /* flex-shrink: 0;  */
+    margin-left: 1rem;
+    display: flex;
+    
+}
+
+/* Filter icons */
+.filter {
+    flex-shrink: 0;
+    text-align: center;
+    margin: 0.8rem;
+    margin-top: 1.5rem;
+    /* min-width: 60px; */
+    opacity: 0.7;
+    text-decoration: none;  /* removes underline */
+    color: #222222;         /* removes blue link color */
+}
+.filter i {
+    font-size: 1.3rem;   /* default ~1rem → increase this */
+}
+ .filter p{
+        font-size: 0.9rem;
+      }
+
+.filter:hover {
+    opacity: 1;
+    cursor: pointer;
+    color: #222222;         /* stays black on hover */
+}
+
+.filter.active {
+    opacity: 1;
+    padding-bottom: 0.3rem;
+    border-bottom: 2px solid #222222;  /* airbnb style underline */
+    font-weight: 600;
+}
+
+
+#filters {
+    display: flex;
+    flex-wrap: nowrap;        
+    overflow: hidden;        
+    /* overflow: auto; */
+    gap: 1rem;
+    width: 100%;             
+    max-width: 100%;  
+    /* margin-top: 0.5rem; */
+    align-items: center;        
+}
+
+@media (min-width: 900px) {
+    .filter:nth-child(n) {
+        display: block;
+    }
+}
+
+@media (max-width: 650px) {
+    .filter:nth-child(n+3) {
+        display: none;
+    }
+}
+
+@media (max-width: 450px) {
+    .filter:nth-child(n+2) {
+        display: none;
+    }
+}
+
+.tax-info{
+    display: none;
+}
+
