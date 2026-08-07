@@ -174,6 +174,3 @@ app.listen(8080,()=>{
 
 // 1)index route
 
-
-
-

@@ -54,7 +54,7 @@
       </div>
 
 
-      <% if(page !== 'login' && page !== 'signup'){ %>
+      <% if(typeof page === 'undefined' || (page !== 'login' && page !== 'signup')){ %>
       <div class="navbar-nav ms-auto">
         <form class="d-flex" role="search"action="/listings" method="GET">
       <input class="form-control me-2 search-input" name="search" type="search" placeholder="Search destinations" />
