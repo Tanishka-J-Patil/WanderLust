@@ -5,12 +5,11 @@ module.exports.renderSignupForm=(req,res)=>{
     res.render("users/signup.ejs",{ page: 'signup' });
 }
 
-module.exports.signup=async(req,res)=>{
+module.exports.signup=async(req,res,next)=>{
     try{
     let {username,email,password}=req.body;
     const newUser= new User({email,username});
     const registredUser=await User.register(newUser,password);
-    console.log(registredUser);
     req.login(registredUser,(err)=>{//automatically login after signup
         if(err){
             return next(err);

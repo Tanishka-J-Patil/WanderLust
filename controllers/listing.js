@@ -22,11 +22,12 @@ module.exports.index=async(req,res)=>{
     // res.render("./listings/index.ejs",{all_Listing,currentCategory:category || "trending"});
 
     if(search){
+        let safeSearch = typeof search === "string" ? search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
         all_Listing=await Listing.find({
             $or:[
-                {title:{$regex:search,$options:"i"}},
-                {location:{$regex:search,$options:"i"}},
-                {country:{$regex:search,$options:"i"}},
+                {title:{$regex:safeSearch,$options:"i"}},
+                {location:{$regex:safeSearch,$options:"i"}},
+                {country:{$regex:safeSearch,$options:"i"}},
             ]
         });
     }else if(category){
@@ -57,12 +58,10 @@ module.exports.showListings=async(req,res)=>{
     })
     .populate("owner");
     //complete data comes
-    console.log("OWNER:", listing.owner);
     if(!listing){
-        req.flash("error","Listingyou are requested for does not exist");
+        req.flash("error","Listing you requested for does not exist!");
         return res.redirect("/listings");
     }
-    console.log(listing);
     res.render("./listings/show.ejs",{listing});
 };
 
@@ -158,7 +157,6 @@ module.exports.createListings=async(req,res,next)=>
 
     newListing.geometry=response.body.features[0].geometry
     let savedListing=await newListing.save();
-    console.log(savedListing);
 
     req.flash("success", "New Listing Created!");
     res.redirect("/listings");
@@ -207,7 +205,6 @@ module.exports.updateListings=async(req,res)=>{
 module.exports.destroyListing=async(req,res)=>{
     let{id}=req.params;
     let deletedListing=await Listing.findByIdAndDelete(id);
-    console.log(deletedListing);
     req.flash("success","Listing deleted !");
     res.redirect("/listings");
 };

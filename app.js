@@ -34,16 +34,9 @@ const User=require("./models/user.js");
 const userRouter=require("./routes/user.js");
 
 
-main().then(()=>{
-    console.log("connected to DB");
-})
-.catch((err)=>{
-    console.log(err);
-});
+const port = process.env.PORT || 8080;
 
 async function main(){
-    // await mongoose.connect(MONGO_URL);//url connection
-
      await mongoose.connect(dbUrl);
 }
 
@@ -66,9 +59,9 @@ const store=MongoStore.create({
     touchAfter:24*3600,
 });
 
-store.on("error",()=>{
+store.on("error",(err)=>{
     console.log("ERROR in MONGO SESSION STORE",err);
-})
+});
 
 
 // define session options
@@ -76,7 +69,7 @@ const sessionOptions={
     store,
     secret:process.env.SECRET,
     resave:false,
-    saveUninitialized:true,
+    saveUninitialized:false,
     cookie:{
        expires:Date.now()+7*24*60*60*1000,//Date.now() give current date
         maxAge:7*24*60*60*1000,
@@ -151,9 +144,16 @@ app.use((err,req,res,next)=>{//middleware
     
 });
 
-app.listen(8080,()=>{
-    console.log("server is listening to port 8080");
-});
+main()
+    .then(()=>{
+        console.log("connected to DB");
+        app.listen(port,()=>{
+            console.log(`server is listening to port ${port}`);
+        });
+    })
+    .catch((err)=>{
+        console.log(err);
+    });
 
 //access lisitng
 // app.get("/testListing",async(req,res)=>{
