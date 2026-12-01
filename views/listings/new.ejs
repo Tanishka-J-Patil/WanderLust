@@ -1,16 +1,16 @@
 <%layout("/layouts/boilerplate")%>
+<% const values = typeof formValues !== "undefined" && formValues ? formValues : {}; %>
 
-   <body>
-      <div class="row mt-3"></div>
+   <div class="row mt-3">
       <div class="col-8 offset-2">
          
          <h3>Create a new listing</h3>
-         <form method="POST" action="/listings"novalidate class="needs-validation" enctype="multipart/form-data">
+         <form method="POST" action="/listings" novalidate class="needs-validation" enctype="multipart/form-data">
             <!-- "POST" primarily refers to an HTTP method used within forms to send data to a server. -->
 
             <div class="mb-3">
                <label for="title" class="form-label">Title</label>
-               <input name="listing[title]" placeholder="Add a catchy title" type="text" class="form-control"required>
+               <input name="listing[title]" value="<%= values.title || '' %>" placeholder="Add a catchy title" type="text" class="form-control"required>
                <div class="valid-feedback">Title Looks Good!</div>
             </div>
             <!-- title is the key value pair of listing object  -->
@@ -18,7 +18,7 @@
             <div class="mb-3">
                <label for="description" class="form-label">Description</label>
                <textarea name="listing[description]" placeholder="Enter description" type="text"
-                  class="form-control"required></textarea>
+                  class="form-control"required><%= values.description || '' %></textarea>
                   <div class="invalid-feedback">Please enter a short Description</div>
             </div>
 
@@ -28,22 +28,28 @@
             </div> -->
 
             <div class="mb-3">
-               <label for="image" class="form-label">Upload Listing Image </label>
-               <input name="image"  type="file" class="form-control">
-               required
+               <label for="image" class="form-label">Cover photo</label>
+               <input id="image" name="image" type="file" accept="image/*" class="form-control" required>
+               <div class="form-text">Choose the main listing photo (up to 10 MB). AI checks use in-memory copies up to 5 MB.</div>
+            </div>
+
+            <div class="mb-3">
+               <label for="images" class="form-label">Additional photos (optional)</label>
+               <input id="images" name="images" type="file" accept="image/*" class="form-control" multiple>
+               <div class="form-text">Add up to 8 photos (up to 10 MB each). The cover photo stays separate.</div>
             </div>
 
             <div class="row">
                <div class="mb-3 col-md-4">
                   <label for="price" class="form-label">Price</label>
-                  <input type="number" name="listing[price]" placeholder="1200"  class="form-control"required>
+                  <input type="number" name="listing[price]" value="<%= values.price ?? '' %>" placeholder="1200"  class="form-control"required>
                   <!-- type="number" -->
                    <div class="invalid-feedback">Price should be valid</div>
                </div>
 
                <div class="mb-3 col-md-8">
                   <label for="country" class="form-label">Country</label>
-                  <input name="listing[country]" placeholder="India" type="text" class="form-control"required>
+                  <input name="listing[country]" value="<%= values.country || '' %>" placeholder="India" type="text" class="form-control"required>
                   <div class="invalid-feedback">Country should be valid</div>
                </div>
             </div>
@@ -53,28 +59,30 @@
             <label class="form-label">Category</label>
             <select name="listing[category]" class="form-select">
         <option value="">Select Category</option>
-        <option value="rooms">Rooms</option>
-        <option value="mountains">Mountains</option>
-        <option value="farms">Farms</option>
-        <option value="arctic">Arctic</option>
-        <option value="iconic cities">Iconic Cities</option>
-        <option value="castles">Castles</option>
-        <option value="camping">Camping</option>
+        <option value="rooms" <%= values.category === "rooms" ? "selected" : "" %>>Rooms</option>
+        <option value="mountains" <%= values.category === "mountains" ? "selected" : "" %>>Mountains</option>
+        <option value="farms" <%= values.category === "farms" ? "selected" : "" %>>Farms</option>
+        <option value="arctic" <%= values.category === "arctic" ? "selected" : "" %>>Arctic</option>
+        <option value="iconic cities" <%= values.category === "iconic cities" ? "selected" : "" %>>Iconic Cities</option>
+        <option value="castles" <%= values.category === "castles" ? "selected" : "" %>>Castles</option>
+        <option value="camping" <%= values.category === "camping" ? "selected" : "" %>>Camping</option>
+        <option value="domes" <%= values.category === "domes" ? "selected" : "" %>>Domes</option>
+        <option value="boats" <%= values.category === "boats" ? "selected" : "" %>>Boats</option>
     </select>
     </div>
 
 
             <div class="mb-3 col-md-6">
                <label for="location" class="form-label">Location</label>
-               <input name="listing[location]" placeholder="Jaipur,Rajasthan" type="text" class="form-control"required>
+               <input name="listing[location]" value="<%= values.location || '' %>" placeholder="Jaipur,Rajasthan" type="text" class="form-control"required>
                <div class="invalid-feedback">Location should be valid</div>
             </div>
          </div>
 
-            <button class="btn btn-dark add-btn mt-3">ADD</button>
+            <button class="btn btn-outline-primary mt-3" type="submit" formaction="/listings/ai-check" formmethod="POST" formnovalidate>Check listing with AI (optional)</button>
+            <button class="btn btn-dark add-btn mt-3" type="submit">ADD</button>
          </form>
+         <%- include("./_hostAiCheck.ejs") %>
          <br>
       </div>
-      </div>
-     
-   </body>
+   </div>

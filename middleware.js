@@ -21,6 +21,19 @@ module.exports.isLoggedIn=(req,res,next)=>{
 
 }
 
+module.exports.isAdmin=(req,res,next)=>{
+    if(!req.isAuthenticated()){
+        req.session.redirectUrl=req.originalUrl;
+        req.flash("error","Please log in to access the admin area.");
+        return res.redirect("/login");
+    }
+    if(req.user.role!=="admin"){
+        req.flash("error","You do not have permission to access the admin area.");
+        return res.redirect("/listings");
+    }
+    next();
+};
+
 
 // add in new route and edit route
 module.exports.saveRedirectUrl=(req,res,next)=>{

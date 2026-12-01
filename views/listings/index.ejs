@@ -98,14 +98,14 @@
         <p>Farms</p>
       </a>
 
-      <a href="/listings?category=camping" class="filter  <%= currentCategory === 'camping' ? 'active' : '' %>">
+      <a href="/listings?category=domes" class="filter  <%= currentCategory === 'domes' ? 'active' : '' %>">
         <div>
           <i class="fa-solid fa-landmark-dome"></i>
         </div>
         <p>Domes</p>
       </a>
 
-         <a href="/listings?category=farms" class="filter  <%= currentCategory === 'farms' ? 'active' : '' %>">
+      <a href="/listings?category=boats" class="filter  <%= currentCategory === 'boats' ? 'active' : '' %>">
         <div>
           <i class="fa-sharp fa-solid fa-sailboat"></i>
         </div>
@@ -124,7 +124,13 @@
       </div>
        </div>
      
+       <% if (aiSearch && aiSearch.error) { %>
+         <div class="alert alert-warning mt-3" role="status"><%= aiSearch.error %></div>
+       <% } %>
 
+        <% if (aiSearch && aiSearch.active && all_Listing.length === 0 && !aiSearch.error) { %>
+          <div class="alert alert-light border mt-3" role="status">No existing listings matched your search.</div>
+       <% } %>
 
     <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 mt-3 g-3">
            <%for(let listings of all_Listing){%>
@@ -145,6 +151,9 @@
 <%= listings.price ? listings.price.toLocaleString("en-IN") : "N/A" %> /night
 <i class="tax-info">&nbsp;&nbsp;+18% GST</i>
 </p>
+    <% if (listings.description) { %>
+      <p class="listing-description text-muted mb-1"><%= listings.description %></p>
+    <% } %>
   </div>
 </div>
 </a>

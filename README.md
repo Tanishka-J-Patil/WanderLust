@@ -88,6 +88,7 @@ Users can:
 - Cloudinary Integration
 - Cloud-Based Image Storage
 - Automatic Image URL Management
+- Optional listing photo galleries; the existing main image remains the cover
 
 ---
 
@@ -311,9 +312,12 @@ wanderlust/
 {
  username: String,
  email: String,
- password: String
+ password: String,
+ role: "user" | "admin"
 }
 ```
+
+The role defaults to `user`; administrators are provisioned manually with the `user:role` command above.
 
 ---
 
@@ -370,7 +374,7 @@ npm install
 ## 4️⃣ Create .env File
 
 ```env
-ATLASDB_URL=your_mongodb_connection_string
+ATLASDB_URL=your_mongodb_atlas_connection_string
 
 SECRET=your_secret_key
 
@@ -381,12 +385,15 @@ CLOUD_API_KEY=your_cloudinary_api_key
 CLOUD_API_SECRET=your_cloudinary_api_secret
 
 MAP_TOKEN=your_mapbox_token
+
 ```
+
+`ATLASDB_URL` must be a MongoDB Atlas connection string. The application uses this same URL for listings, users, reviews, and sessions, and will not fall back to a local MongoDB instance. For local development, store it in `.env`; for Render, configure `ATLASDB_URL` in the service's environment settings. The server will not start if the variable is missing, invalid, or the Atlas connection fails.
 
 ## 5️⃣ Run Application
 
 ```bash
-node app.js
+npm start
 ```
 
 or
@@ -401,6 +408,34 @@ nodemon app.js
 http://localhost:8080
 ```
 
+## 🤖 Optional Multimodal AI Discovery
+
+AI search uses Cloudflare Workers AI from the existing Node.js application; it does not require another Render service, public URL, Python server, or local AI port. Text and image embeddings use `@cf/google/embeddinggemma-2`. Ordinary browsing and keyword search remain available when AI credentials are missing or Cloudflare is unavailable.
+
+For the deployed Render service, set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` in Render's environment settings. The token must have Workers AI permissions. Keep credentials server-side and never commit `.env` or credentials to the repository. Keep the Cloudflare account on Workers Free: its 10,000-Neuron daily allocation is shared across the account, and requests fail when the free quota is exhausted. Do not upgrade to Workers Paid or enable paid overages.
+
+The existing `listing_ai_features` collection stores only AI metadata. New and edited listings continue to be indexed in the background; failures are logged and do not block listing changes. Existing stale metadata can be refreshed manually from an environment with the Render credentials:
+
+```bash
+npm run index:ai
+```
+
+The indexing script only refreshes stale AI metadata records, does not run at application startup, and never modifies Listing documents. It stops scheduling more work after a provider failure. Search-time indexing also refreshes stale metadata as needed.
+
+## 🛡️ Admin AI Trust Review & Results
+
+The admin tools are restricted to accounts with an explicitly assigned `admin` role. Existing accounts remain regular users unless an operator promotes them. With the app's Atlas connection configured locally, assign a role with:
+
+```bash
+npm run user:role -- <existing-username> admin
+```
+
+Use `user` instead of `admin` to revoke the role. The command updates only the selected account's role. Admins can open **AI Trust & Results** to scan every existing listing and review actual, explainable signals including duplicate/similar photos, potentially duplicate listing details, category price outliers, content mismatches, and missing information. Dashboard counts come from the latest completed scan; they are not accuracy or fraud-probability metrics. Admin decisions are human-only and never automatically edit a listing, remove content, or suspend an account. Clarification requests are recorded for the admin and are not emailed automatically.
+
+To securely reset the existing `Jyoti` administrator account's password against the configured Atlas database, run `node scripts/resetAdminPassword.js` in a local interactive terminal. Enter and confirm the new password at the hidden prompts; do not pass it as a command-line argument. The script uses the existing passport-local-mongoose password hashing and verifies the saved password without changing the account role.
+
+Hosts can run a non-blocking AI check from the create/edit listing forms. It compares the draft against the existing catalog and checks whether photos align with the listing details and selected property category. Results use concise warnings and potential photo matches; hosts can revise details or photos and rerun the check. The check never creates, rejects, or modifies a listing.
+
 ---
 
 # ☁️ Deployment
@@ -410,6 +445,10 @@ The application is deployed using:
 - Render (Backend Hosting)
 - MongoDB Atlas (Database Hosting)
 - Cloudinary (Image Storage)
+
+Set `ATLASDB_URL` in the Render environment using the same Atlas database configured for local development. Do not use a localhost MongoDB URL. The existing Render web service calls Cloudflare Workers AI server-to-server using the Render environment variables above; the website's public URL and port remain unchanged. Keep the account on Workers Free so quota exhaustion fails closed instead of creating paid overages.
+
+Listings keep their existing `image` as the cover. Owners can optionally add up to eight extra gallery photos per upload; JPEG, PNG, WebP, AVIF, HEIC/HEIF, GIF, BMP, and TIFF image formats are allowed (up to 10 MB per photo). Editing appends photos without replacing the cover or removing existing gallery photos.
 
 ---
 

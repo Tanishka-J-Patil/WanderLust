@@ -1,11 +1,13 @@
+if (process.env.NODE_ENV !== "production") {
+  require("dotenv").config();
+}
+
 const mongoose = require("mongoose");
 const Listing = require("./models/listing");
-
-mongoose.connect("mongodb://127.0.0.1:27017/wanderlust")
-  .then(() => console.log("DB connected"))
-  .catch(err => console.log(err));
+const getAtlasDatabaseUrl = require("./utils/atlasDatabaseUrl");
 
 async function fixImages() {
+  await mongoose.connect(getAtlasDatabaseUrl());
   const result = await Listing.updateMany(
     {
       $or: [
@@ -22,7 +24,13 @@ async function fixImages() {
   );
 
   console.log("Updated documents:", result.modifiedCount);
-  mongoose.connection.close();
 }
 
-fixImages();
+if (require.main === module) {
+  fixImages()
+    .catch((err) => {
+      console.error("Atlas image update failed:", err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
+}

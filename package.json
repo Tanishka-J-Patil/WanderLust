@@ -1,15 +1,15 @@
 {
-  
-    "engines":{
-      "node":"22.5.1"
-    },
-  
+  "engines": {
+    "node": "22.5.1"
+  },
   "name": "major_project",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test",
+    "index:ai": "node scripts/indexListingAI.js",
+    "user:role": "node scripts/setUserRole.js"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +33,7 @@
     "multer-storage-cloudinary": "^4.0.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
-    "passport-local-mongoose": "^9.0.1"
+    "passport-local-mongoose": "^9.0.1",
+    "sharp": "^0.35.5"
   }
 }

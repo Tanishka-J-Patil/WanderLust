@@ -1,98 +1,113 @@
 <%layout("/layouts/boilerplate") %>
+<% const values = typeof formValues !== "undefined" && formValues ? formValues : listing; %>
 
     <div class="row mt-3">
         <div class="col-8 offset-2">
             <h3>Edit your listing</h3>
-            <form
-             method="POST"
-             action="/listings/<%=listing._id %>?_method=PUT"
-             novalidate 
-             class="needs-validation"
-             enctype="multipart/form-data"
-             >
+            <form method="POST" action="/listings/<%=listing._id %>?_method=PUT" novalidate class="needs-validation"
+                enctype="multipart/form-data">
                 <!-- convert post request into put then install npm i method-override -->
                 <!-- "POST" primarily refers to an HTTP method used within forms to send data to a server. -->
 
                 <div class="mb-3">
                     <label for="title" class="form-label">Title</label>
-                    <input name="listing[title]" value="<%= listing.title %>" type="text" class="form-control"required>
+                    <input name="listing[title]" value="<%= values.title %>" type="text" class="form-control" required>
                     <!-- title is the key value pair of listing object  -->
-                     <div class="valid-feedback">Title Looks Good!</div>
+                    <div class="valid-feedback">Title Looks Good!</div>
                 </div>
 
                 <div class="mb-3">
-                    <label for="description"
-                     class="form-label">Description</label>
-                    <textarea 
-                    name="listing[description]" 
-                    class="form-control"
-                    required> 
-                    <%=listing.description %>
-                </textarea>
+                    <label for="description" class="form-label">Description</label>
+                    <textarea name="listing[description]" class="form-control"
+                        required><%= values.description %></textarea>
                     <div class="invalid-feedback">Please enter a short Description</div>
                 </div>
 
 
                 <div class="mb-3">
-                    Original Listing Image
+                    Current cover photo
                     <br>
-                    <img src="<%= originalImageUrl %>" >
+                    <img src="<%= originalImageUrl %>" alt="Current listing cover" style="max-width: 20rem;">
                 </div>
 
 
                 <div class="mb-3">
                     <!-- send this to backend -->
-                    <label for="image" 
-                    class="form-label">Upload New Image</label>
-                    <input name="listing[image]" 
-                    type="file" 
-                    class="form-control">
+                    <label for="image" class="form-label">Upload New Image</label>
+                    <input id="image" name="listing[image]" type="file" accept="image/*" class="form-control">
+                    <div class="form-text">Choose a replacement photo (up to 10 MB). Common image formats are supported.</div>
+                </div>
+
+                <% if (listing.images && listing.images.length) { %>
+                    <div class="mb-3">
+                        <label class="form-label">Current additional photos</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <% for (const image of listing.images) { %>
+                                <img src="<%= image.url %>" alt="Listing gallery photo" style="width: 8rem; height: 6rem; object-fit: cover;">
+                            <% } %>
+                        </div>
+                    </div>
+                <% } %>
+
+                <div class="mb-3">
+                    <label for="images" class="form-label">Add photos to gallery (optional)</label>
+                    <input id="images" name="listing[images]" type="file" accept="image/*" class="form-control" multiple>
+                    <div class="form-text">Existing gallery photos are kept. Add up to 8 photos (up to 10 MB each) per upload.</div>
                 </div>
 
                 <div class="row">
 
                     <div class="mb-3 col-md-4">
                         <label for="price" class="form-label">Price</label>
-                        <input name="listing[price]" value="<%= listing.price %>"  class="form-control"required>
+                        <input name="listing[price]" value="<%= values.price ?? '' %>" class="form-control" required>
                         <!-- type="number" -->
                         <div class="invalid-feedback">Price should be valid</div>
                     </div>
 
                     <div class="mb-3 col-md-8">
                         <label for="country" class="form-label">Country</label>
-                        <input name="listing[country]" value="<%= listing.country %>" type="text" class="form-control"required>
+                        <input name="listing[country]" value="<%= values.country %>" type="text" class="form-control"
+                            required>
                         <div class="invalid-feedback">Country name should be valid</div>
                     </div>
 
                 </div>
 
                 <div class="row">
-                <div class="mb-3 col-md-6">
-                <label class="form-label">Category</label>
+                    <div class="mb-3 col-md-6">
+                        <label class="form-label">Category</label>
 
-                <select name="listing[category]" class="form-select">
-    <option value="">Select Category</option>
-    <option value="rooms" <%= listing.category === "rooms" ? "selected" : "" %>>Rooms</option>
-    <option value="mountains" <%= listing.category === "mountains" ? "selected" : "" %>>Mountains</option>
-    <option value="farms" <%= listing.category === "farms" ? "selected" : "" %>>Farms</option>
-    <option value="arctic" <%= listing.category === "arctic" ? "selected" : "" %>>Arctic</option>
-    <option value="iconic cities" <%= listing.category === "iconic cities" ? "selected" : "" %>>Iconic Cities</option>
-    <option value="castles" <%= listing.category === "castles" ? "selected" : "" %>>Castles</option>
-    <option value="camping" <%= listing.category === "camping" ? "selected" : "" %>>Camping</option>
-</select>
-</div>
+                        <select name="listing[category]" class="form-select">
+                            <option value="">Select Category</option>
+                            <option value="rooms" <%=values.category==="rooms" ? "selected" : "" %>>Rooms</option>
+                            <option value="mountains" <%=values.category==="mountains" ? "selected" : "" %>>Mountains
+                            </option>
+                            <option value="farms" <%=values.category==="farms" ? "selected" : "" %>>Farms</option>
+                            <option value="arctic" <%=values.category==="arctic" ? "selected" : "" %>>Arctic</option>
+                            <option value="iconic cities" <%=values.category==="iconic cities" ? "selected" : "" %>
+                                >Iconic Cities</option>
+                            <option value="castles" <%=values.category==="castles" ? "selected" : "" %>>Castles
+                            </option>
+                            <option value="camping" <%=values.category==="camping" ? "selected" : "" %>>Camping
+                            </option>
+                            <option value="domes" <%=values.category==="domes" ? "selected" : "" %>>Domes</option>
+                            <option value="boats" <%=values.category==="boats" ? "selected" : "" %>>Boats</option>
+                        </select>
+                    </div>
 
 
-                <div class="mb-3 col-md-6">
-                    <label for="location" class="form-label">Location</label>
-                    <input name="listing[location]" value="<%= listing.location %>" type="text" class="form-control"required>
-                    <div class="invalid-feedback">Location should be valid</div>
+                    <div class="mb-3 col-md-6">
+                        <label for="location" class="form-label">Location</label>
+                        <input name="listing[location]" value="<%= values.location %>" type="text" class="form-control"
+                            required>
+                        <div class="invalid-feedback">Location should be valid</div>
+                    </div>
                 </div>
-                </div>
 
-                <button class="btn btn-dark edit-btn mt-3">Edit</button>
+                <button class="btn btn-outline-primary mt-3" type="submit" formaction="/listings/<%= listing._id %>/ai-check" formmethod="POST" formnovalidate>Check listing with AI (optional)</button>
+                <button class="btn btn-dark edit-btn mt-3" type="submit">Edit</button>
 
             </form>
+            <%- include("./_hostAiCheck.ejs") %>
         </div>
     </div>
-    

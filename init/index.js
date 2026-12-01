@@ -1,28 +1,51 @@
-const mongoose=require("mongoose");
-const initData=require("./data.js");//initData is basically itself is object
-const Listing=require("../models/listing.js");
-
-// connect database to mongodb
-const MONGO_URL="mongodb://127.0.0.1:27017/wanderlust";//copy from mongoose
-
-main()
-.then(()=>{
-    console.log("connected to DB");
-})
-.catch((err)=>{
-    console.log(err);
-});
-
-async function main(){
-    await mongoose.connect(MONGO_URL);//url connection
+if (process.env.NODE_ENV !== "production") {
+    require("dotenv").config();
 }
 
-const initDB=async()=>{
-    await Listing.deleteMany({});//delete all data from database first then insert your data
-    initData.data=initData.data.map((obj)=>({
-    ...obj,owner:"69646a748868ae6d24992bb9"}));//map func create new array and insert the property in that
-    await Listing.insertMany(initData.data);
-    console.log("Data was initialized");
+const mongoose = require("mongoose");
+const initData = require("./data.js");
+const Listing = require("../models/listing.js");
+const User = require("../models/user.js");
+const getAtlasDatabaseUrl = require("../utils/atlasDatabaseUrl.js");
+const atlasDatabaseUrl = getAtlasDatabaseUrl();
+const seedOwnerId = "69646a748868ae6d24992bb9";
+
+const initDB = async () => {
+    await mongoose.connect(atlasDatabaseUrl);
+
+    const owner = await User.findById(seedOwnerId).select("_id");
+    if (!owner) {
+        throw new Error("Seed owner was not found in the configured Atlas database.");
+    }
+
+    const seedListings = initData.data.map((listing) => ({
+        ...listing,
+        owner: owner._id,
+    }));
+    const existingTitles = new Set(
+        await Listing.distinct("title", {
+            title: { $in: seedListings.map((listing) => listing.title) },
+        })
+    );
+    const newListings = seedListings.filter((listing) => !existingTitles.has(listing.title));
+
+    if (newListings.length > 0) {
+        await Listing.insertMany(newListings);
+    }
+
+    console.log(`Inserted ${newListings.length} new seed listings; skipped ${seedListings.length - newListings.length} existing titles.`);
 };
 
-initDB();
+if (require.main === module) {
+    if (!process.argv.includes("--seed")) {
+        console.error("Seeding is disabled by default. Pass --seed to insert only missing titles into Atlas.");
+        process.exitCode = 1;
+    } else {
+        initDB()
+            .catch((err) => {
+                console.error("Atlas seed failed:", err.message);
+                process.exitCode = 1;
+            })
+            .finally(() => mongoose.disconnect());
+    }
+}

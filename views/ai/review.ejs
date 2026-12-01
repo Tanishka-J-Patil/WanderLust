@@ -1,0 +1,133 @@
+<% layout("/layouts/boilerplate") %>
+
+<div class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 mb-1">AI trust review &amp; results</h1>
+      <p class="text-muted mb-0">Results come from the latest scan of existing listings. Signals are heuristic review aids, not fraud findings.</p>
+    </div>
+    <form method="POST" action="/ai/review/scan">
+      <button class="btn btn-dark" type="submit">Scan all existing listings</button>
+    </form>
+  </div>
+
+  <% if (scanStats) { %>
+    <section class="mb-4" aria-label="Latest AI scan results">
+      <p class="small text-muted">Latest scan: <%= new Date(scanStats.analyzedAt).toLocaleString() %></p>
+      <div class="row g-3">
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Listings scanned</div><div class="display-6"><%= scanStats.scannedListings %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Listings with duplicate-photo signals</div><div class="display-6"><%= scanStats.duplicateImages %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Similar listing pairs</div><div class="display-6"><%= scanStats.similarListings %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Potentially duplicate listing records</div><div class="display-6"><%= scanStats.duplicateListings %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Price anomalies</div><div class="display-6"><%= scanStats.priceAnomalies %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Content inconsistencies</div><div class="display-6"><%= scanStats.inconsistencies %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Missing-information signals</div><div class="display-6"><%= scanStats.missingInformation %></div></div></div></div>
+        <div class="col-6 col-lg-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">Listings needing human review</div><div class="display-6"><%= scanStats.listingsRequiringReview %></div></div></div></div>
+      </div>
+      <% if (scanStats.hashFailureCount) { %>
+        <div class="alert alert-warning mt-3 mb-0"><%= scanStats.hashFailureCount %> listing(s) could not be perceptually hashed. Available image embeddings and other signals were still analyzed; review these results with that limitation in mind.</div>
+      <% } %>
+    </section>
+  <% } else { %>
+    <div class="alert alert-info">No scan has been completed yet. Run a scan to see actual counts and human-review signals. No accuracy or performance scores are fabricated.</div>
+  <% } %>
+
+  <% if (!reviews.length) { %>
+    <div class="alert alert-light border">No listings currently require review. The dashboard can still show results from the most recent scan above.</div>
+  <% } %>
+
+  <div class="d-grid gap-3">
+    <% for (const review of reviews) { %>
+      <% const listing = review.listingId; %>
+      <% if (listing) { %>
+        <article class="card shadow-sm">
+          <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <h2 class="h5 mb-1"><a href="/listings/<%= listing._id %>"><%= listing.title %></a></h2>
+                <p class="text-muted mb-2"><%= listing.location %><%= listing.country ? `, ${listing.country}` : "" %> · <%= listing.category %></p>
+              </div>
+              <div class="text-end">
+                <span class="badge text-bg-<%= review.priority === 'High' ? 'danger' : review.priority === 'Medium' ? 'warning' : 'secondary' %>"><%= review.priority %> priority</span>
+                <span class="badge text-bg-light border text-dark"><%= review.status %></span>
+                <div class="small text-muted mt-1">Review score: <%= review.riskScore %>/100</div>
+              </div>
+            </div>
+
+            <div class="row g-2 my-2">
+              <% for (const image of [listing.image, ...(listing.images || [])]) { %>
+                <% if (image && image.url) { %>
+                  <div class="col-6 col-md-3 col-lg-2">
+                    <a href="<%= image.url %>" target="_blank" rel="noopener noreferrer">
+                      <img src="<%= image.url %>" alt="Listing photo for <%= listing.title %>" class="img-fluid rounded" style="height: 8rem; width: 100%; object-fit: cover;">
+                    </a>
+                  </div>
+                <% } %>
+              <% } %>
+            </div>
+
+            <h3 class="h6 mt-3">Signals requiring a human look</h3>
+            <% if (review.signals.length) { %>
+              <ul class="mb-3">
+                <% for (const signal of review.signals) { %>
+                  <li><strong><%= signal.label %>:</strong> <%= signal.reason %></li>
+                <% } %>
+              </ul>
+            <% } else { %>
+              <p class="text-muted">This review was previously flagged; the latest scan did not reproduce its signals.</p>
+            <% } %>
+
+            <% if (review.relatedListings.length) { %>
+              <h3 class="h6">Similar-photo comparisons</h3>
+              <div class="row g-2 mb-3">
+                <% for (const related of review.relatedListings) { %>
+                  <% if (related.listingId) { %>
+                    <div class="col-12 col-md-6">
+                      <div class="border rounded p-2 h-100 d-flex gap-2 align-items-center">
+                        <% if (related.listingId.image && related.listingId.image.url) { %>
+                          <img src="<%= related.listingId.image.url %>" alt="Related listing photo" style="width: 6rem; height: 5rem; object-fit: cover;">
+                        <% } %>
+                        <div>
+                          <a href="/listings/<%= related.listingId._id %>"><%= related.listingId.title %></a>
+                          <div class="small text-muted"><%= related.reason %> Similarity: <%= related.similarity.toFixed(3) %></div>
+                        </div>
+                      </div>
+                    </div>
+                  <% } %>
+                <% } %>
+              </div>
+            <% } %>
+
+            <% if (review.clarificationRequest) { %>
+              <div class="alert alert-info py-2">
+                <strong>Clarification request recorded:</strong> <%= review.clarificationRequest %>
+                <% if (listing.owner && listing.owner.email) { %>
+                  <a class="ms-2" href="mailto:<%= listing.owner.email %>?subject=<%= encodeURIComponent(`WanderLust listing clarification: ${listing.title}`) %>&body=<%= encodeURIComponent(review.clarificationRequest) %>">Open email to host</a>
+                <% } %>
+              </div>
+            <% } %>
+
+            <div class="border-top pt-3">
+              <form method="POST" action="/ai/reviews/<%= review._id %>/action" class="row g-2 align-items-end">
+                <div class="col-12 col-lg-4">
+                  <label class="form-label" for="admin-note-<%= review._id %>">Admin note (optional)</label>
+                  <input class="form-control" id="admin-note-<%= review._id %>" name="adminNote" maxlength="2000" value="<%= review.adminNote %>">
+                </div>
+                <div class="col-12 col-lg-4">
+                  <label class="form-label" for="clarification-<%= review._id %>">Clarification request</label>
+                  <input class="form-control" id="clarification-<%= review._id %>" name="clarificationRequest" maxlength="1000" placeholder="What should the host clarify?">
+                </div>
+                <div class="col-12 col-lg-4 d-flex flex-wrap gap-2">
+                  <button class="btn btn-outline-primary" name="action" value="request_clarification">Record request</button>
+                  <button class="btn btn-outline-success" name="action" value="legitimate">Mark legitimate</button>
+                  <button class="btn btn-outline-danger" name="action" value="escalate">Escalate</button>
+                </div>
+              </form>
+              <small class="text-muted d-block mt-2">Clarification is recorded here; it is not sent automatically. Use the email link above to contact the host. No listing or account action is taken.</small>
+            </div>
+          </div>
+        </article>
+      <% } %>
+    <% } %>
+  </div>
+</div>

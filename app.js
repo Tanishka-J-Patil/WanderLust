@@ -13,10 +13,8 @@ const path=require("path");
 const methodOverride=require("method-override");
 const ejsMate=require("ejs-mate");
 const ExpressError=require("./utils/ExpressError.js");
-
-// const MONGO_URL="mongodb://127.0.0.1:27017/wanderlust";//copy from mongoose
-// using mongoatlas
-const dbUrl=process.env.ATLASDB_URL;
+const getAtlasDatabaseUrl=require("./utils/atlasDatabaseUrl.js");
+const dbUrl=getAtlasDatabaseUrl();
 
 const Review=require("./models/review.js");//model
 const session=require("express-session");
@@ -32,6 +30,7 @@ const LocalStrategy=require("passport-local");
 const User=require("./models/user.js");
 // to use user.js
 const userRouter=require("./routes/user.js");
+const aiAdminRouter=require("./routes/aiAdmin.js");
 
 
 const port = process.env.PORT || 8080;
@@ -128,6 +127,7 @@ app.use("/listings/:id/reviews",reviewsRouter);
 
 // user
 app.use("/",userRouter);
+app.use("/ai",aiAdminRouter);
 
 // if any request is not match with any route then
 app.all(/.*/,(req,res,next)=>{
@@ -152,7 +152,8 @@ main()
         });
     })
     .catch((err)=>{
-        console.log(err);
+        console.error("MongoDB Atlas connection failed:",err.message);
+        process.exit(1);
     });
 
 //access lisitng

@@ -17,7 +17,7 @@ const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'wanderlust_DEV',//on clodinary we want this name folder
-    allowedFormats: ["png","jpg","jpeg"], // supports promises as well
+    allowedFormats: ["png","jpg","jpeg","webp","avif","heic","heif","gif","bmp","tif","tiff"],
     
   },
 });

@@ -1,6 +1,17 @@
 // mvc->module,view,controller
 
 const Listing=require("../models/listing");
+const ListingAI=require("../models/listingAI");
+const {AIServiceError,encodeImage,encodeText}=require("../utils/aiClient");
+const {
+    ensureListingAI,
+    extractExplicitCategory,
+    extractPriceConstraints,
+    findKnownDestinations,
+    mapWithConcurrency,
+    rankListings,
+    scheduleListingAIIndex,
+}=require("../utils/aiSearch");
 
 
 const mbxGeocoding = require('@mapbox/mapbox-sdk/services/geocoding');
@@ -12,33 +23,171 @@ const geocodingClient = mbxGeocoding({ accessToken: mapToken });
 // render all listings
 module.exports.index=async(req,res)=>{
     let {category,search}=req.query;
-    let all_Listing;
-    // if(category){
-    //     all_Listing=await Listing.find({category:category});
-    // }else{
-    //     all_Listing=await Listing.find({});
-    // }
-    // // const all_*Listing=await Listing.find({});
-    // res.render("./listings/index.ejs",{all_Listing,currentCategory:category || "trending"});
+    let query = {};
+
+    if(category && category !== "trending"){
+        query.category = typeof category === "string" ? category.toLowerCase().trim() : category;
+    }
 
     if(search){
         let safeSearch = typeof search === "string" ? search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-        all_Listing=await Listing.find({
-            $or:[
-                {title:{$regex:safeSearch,$options:"i"}},
-                {location:{$regex:safeSearch,$options:"i"}},
-                {country:{$regex:safeSearch,$options:"i"}},
-            ]
-        });
-    }else if(category){
-        all_Listing=await Listing.find({category:category});
-    }else{
-        all_Listing=await Listing.find({});
+        query.$or = [
+            {title:{$regex:safeSearch,$options:"i"}},
+            {location:{$regex:safeSearch,$options:"i"}},
+            {country:{$regex:safeSearch,$options:"i"}},
+        ];
     }
+
+    let all_Listing = await Listing.find(query);
     res.render("./listings/index.ejs",{
         all_Listing,
-        currentCategory:category || "trending"
+        currentCategory:category || "trending",
+        aiCategories:Listing.schema.path("category").enumValues,
+        aiSearch:null,
+        searchQuery:typeof search === "string" ? search : "",
     });
+};
+
+module.exports.aiSearch=async(req,res)=>{
+    const query=typeof req.body.query==="string" ? req.body.query.trim() : "";
+    const referenceImage=req.file;
+    const categories=Listing.schema.path("category").enumValues;
+    const renderSearch=(statusCode,all_Listing,aiSearch)=>res.status(statusCode).render("./listings/index.ejs",{
+        all_Listing,
+        currentCategory:aiSearch.category || "trending",
+        aiCategories:categories,
+        aiSearch,
+        searchQuery:query,
+    });
+
+    if(!query && !referenceImage){
+        return renderSearch(400,[],{
+            active:true,
+            error:"Enter a description, upload a reference image, or provide both.",
+            query,
+        });
+    }
+
+    const parsedPrices=extractPriceConstraints(query);
+    const formMinPrice=req.body.minPrice === "" || req.body.minPrice == null ? null : Number(req.body.minPrice);
+    const formMaxPrice=req.body.maxPrice === "" || req.body.maxPrice == null ? null : Number(req.body.maxPrice);
+    const minPrices=[parsedPrices.minPrice,formMinPrice].filter(Number.isFinite);
+    const maxPrices=[parsedPrices.maxPrice,formMaxPrice].filter(Number.isFinite);
+    const minPrice=minPrices.length ? Math.max(...minPrices) : null;
+    const maxPrice=maxPrices.length ? Math.min(...maxPrices) : null;
+
+    const queryCategory=extractExplicitCategory(query,categories);
+    const selectedCategory=req.body.category || null;
+    const categoryConflict=Boolean(selectedCategory && queryCategory && selectedCategory !== queryCategory);
+    const category=selectedCategory || queryCategory;
+
+    const knownLocations=await Listing.distinct("location");
+    const knownCountries=await Listing.distinct("country");
+    const inferredDestinations=findKnownDestinations(query,knownLocations,knownCountries);
+    const destinations=[req.body.destination]
+        .filter((value)=>typeof value==="string" && value.trim())
+        .map((value)=>value.trim());
+    if(!destinations.length && inferredDestinations.length){
+        destinations.push(inferredDestinations[0]);
+    }
+
+    const hardFilters={category:category || "",destination:destinations.join(" / "),minPrice:minPrice ?? "",maxPrice:maxPrice ?? ""};
+    if(categoryConflict || (minPrice !== null && maxPrice !== null && minPrice > maxPrice)){
+        return renderSearch(200,[],{active:true,query,category:category || "",hardFilters});
+    }
+
+    const listingFilter={};
+    if(category){
+        listingFilter.category=category;
+    }
+    if(minPrice !== null || maxPrice !== null){
+        listingFilter.price={};
+        if(minPrice !== null) listingFilter.price.$gte=minPrice;
+        if(maxPrice !== null) listingFilter.price.$lte=maxPrice;
+    }
+    if(destinations.length){
+        listingFilter.$and=destinations.map((destination)=>({
+            $or:[
+                {location:{$regex:destination.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),$options:"i"}},
+                {country:{$regex:destination.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),$options:"i"}},
+            ],
+        }));
+    }
+
+    const candidates=await Listing.find(listingFilter).lean();
+    if(!candidates.length){
+        return renderSearch(200,[],{active:true,query,category:category || "",hardFilters});
+    }
+
+    try{
+        const [textEmbedding,imageEmbedding,features]=await Promise.all([
+            query ? encodeText(query) : null,
+            referenceImage ? encodeImage(referenceImage) : null,
+            mapWithConcurrency(candidates,2,(listing)=>ensureListingAI(listing)),
+        ]);
+        const featuresById=new Map(features.map((feature)=>[String(feature.listingId),feature]));
+        const ranked=rankListings({
+            listings:candidates,
+            featuresById,
+            textEmbedding,
+            imageEmbedding,
+        });
+        const candidatesById=new Map(candidates.map((listing)=>[String(listing._id),listing]));
+        const results=ranked.map((match,index)=>{
+            const signalLabels={
+                semanticText:"multimodal text similarity",
+                referenceImage:"multimodal reference-image similarity",
+            };
+            const evidence=Object.keys(match.signals).map((signal)=>signalLabels[signal]);
+            if(Object.values(hardFilters).some((value)=>value !== "")){
+                evidence.push("passed the selected hard filters");
+            }
+            return {
+                ...candidatesById.get(match.id),
+                aiMatch:{
+                    rank:index+1,
+                    rrfScore:match.score,
+                    signals:match.signals,
+                    explanation:`Ranked using ${evidence.join(", ")}. Scores are similarities/rank values, not probabilities.`,
+                },
+            };
+        });
+
+        return renderSearch(200,results,{
+            active:true,
+            query,
+            category:category || "",
+            hardFilters,
+            resultCount:results.length,
+        });
+    }catch(error){
+        if(error instanceof AIServiceError){
+            console.error("AI search request failed:",error.message);
+            const fallbackFilter={...listingFilter};
+            if(query){
+                const safeSearch=query.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+                fallbackFilter.$and=[
+                    ...(fallbackFilter.$and || []),
+                    {
+                        $or:[
+                            {title:{$regex:safeSearch,$options:"i"}},
+                            {location:{$regex:safeSearch,$options:"i"}},
+                            {country:{$regex:safeSearch,$options:"i"}},
+                        ],
+                    },
+                ];
+            }
+            const fallbackListings=await Listing.find(fallbackFilter);
+            return renderSearch(200,fallbackListings,{
+                active:true,
+                query,
+                category:category || "",
+                hardFilters,
+                error:"AI search is unavailable right now. Showing standard keyword matches instead.",
+            });
+        }
+        throw error;
+    }
 };
 
 
@@ -138,10 +287,7 @@ module.exports.createListings=async(req,res,next)=>
         // res.send("done!");
 
 
-        // save link in mongo
-        let url=req.file.path;
-        let filename=req.file.filename;
-        // console.log(url,"... ",filename);
+        const coverImage=req.files.image[0];
         
     const newListing = new Listing(req.body.listing);
 
@@ -153,10 +299,15 @@ module.exports.createListings=async(req,res,next)=>
     // }
 
     newListing.owner = req.user._id;
-    newListing.image={url,filename};
+    newListing.image={url:coverImage.path,filename:coverImage.filename};
+    newListing.images=(req.files.images || []).map((file)=>({
+        url:file.path,
+        filename:file.filename,
+    }));
 
     newListing.geometry=response.body.features[0].geometry
     let savedListing=await newListing.save();
+    scheduleListingAIIndex(savedListing);
 
     req.flash("success", "New Listing Created!");
     res.redirect("/listings");
@@ -187,14 +338,24 @@ module.exports.updateListings=async(req,res)=>{
     );
 
         // at edit time we can update with new file
-        if(typeof req.file !=="undefined"){
-      // save link in mongo
-        let url=req.file.path;
-        let filename=req.file.filename;
-        listing.image={url,filename};
+        const coverImage=req.files["listing[image]"]?.[0];
+        if(coverImage){
+        listing.image={url:coverImage.path,filename:coverImage.filename};
         await listing.save();
         }
-     
+    const additionalImages=req.files["listing[images]"] || [];
+    if(additionalImages.length){
+        listing.images=[...(listing.images || []),...additionalImages.map((file)=>({
+            url:file.path,
+            filename:file.filename,
+        }))];
+        await listing.save();
+    }
+
+    const updatedListing=await Listing.findById(id);
+    if(updatedListing){
+        scheduleListingAIIndex(updatedListing);
+    }
 
     // to update image
     req.flash("success","Listing updated !");
@@ -205,6 +366,7 @@ module.exports.updateListings=async(req,res)=>{
 module.exports.destroyListing=async(req,res)=>{
     let{id}=req.params;
     let deletedListing=await Listing.findByIdAndDelete(id);
+    await ListingAI.deleteOne({listingId:id});
     req.flash("success","Listing deleted !");
     res.redirect("/listings");
 };

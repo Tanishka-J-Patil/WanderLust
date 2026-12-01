@@ -25,6 +25,12 @@ const listingSchema=new Schema({
   //   }
   // }
 },
+    images: [
+      {
+        url: String,
+        filename: String,
+      },
+    ],
 
     price:{
         type:Number,
@@ -56,7 +62,8 @@ const listingSchema=new Schema({
     },
     category:{
       type:String,
-      enum:["farms","mountains","arctic","rooms","iconic cities","castles","camping"],
+      lowercase:true,
+      enum:["farms","mountains","arctic","rooms","iconic cities","castles","camping","domes","boats"],
     },
 });
 

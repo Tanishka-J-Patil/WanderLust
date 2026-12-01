@@ -1,30 +1,22 @@
 <style>
   .search-btn{
-    /* background-color: #fe424d;
-    color: #fff;*/
-
-
-
       background-color: #fe424d;
     color: #fff;
-     border-radius: 2rem;        
-    padding:0 1rem 0 1rem;      
+     border-radius: 2rem;
+    padding:0 1rem 0 1rem;
     border: none;
     display: flex;
     align-items: center;
-    gap: 0.4rem;      
+    gap: 0.4rem;
   }
 
    .search-btn:hover{
     background-color: #fe424d;
     color: #fff;
-    
   }
 
   .search-btn i{
     font-size:0.9rem;
-    /* display: inline; */
-    /* margin-right: 0.5rem; */
   }
 
   .search-input{
@@ -33,7 +25,6 @@
     font-size: 1rem;
   }
 </style>
-
 
 <nav class="navbar navbar-expand-md bg-body-light border-bottom sticky-top">
   <div class="container-fluid">
@@ -56,8 +47,12 @@
 
       <% if(typeof page === 'undefined' || (page !== 'login' && page !== 'signup')){ %>
       <div class="navbar-nav ms-auto">
-        <form class="d-flex" role="search"action="/listings" method="GET">
-      <input class="form-control me-2 search-input" name="search" type="search" placeholder="Search destinations" />
+        <form class="d-flex align-items-center" role="search" action="/listings/ai-search" method="POST" enctype="multipart/form-data">
+      <input class="form-control me-2 search-input" name="query" type="search" value="<%= typeof searchQuery === 'string' ? searchQuery : '' %>" placeholder="Search destinations" maxlength="2000" />
+      <label class="btn btn-outline-secondary me-2" for="search-reference-image" title="Add a reference image" aria-label="Add a reference image">
+        <i class="fa-regular fa-image"></i>
+        <input id="search-reference-image" name="referenceImage" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      </label>
       <button class="btn search-btn" type="submit">
         <i class="fa-solid fa-magnifying-glass"></i>
         Search</button>
@@ -73,6 +68,9 @@
         <a class="nav-link" href="/login"><b>Login</b></a>
         <% } %>
          <% if(currUser){ %>
+        <% if(currUser.role === 'admin'){ %>
+        <a class="nav-link" href="/ai/review">AI Trust &amp; Results</a>
+        <% } %>
         <a class="nav-link" href="/logout">Log out</a>
         <% } %>
       </div>

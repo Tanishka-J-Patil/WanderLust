@@ -8,6 +8,12 @@ const userSchema=new Schema({
         type:String,
         required:true
     },
+    role:{
+        type:String,
+        enum:["user","admin"],
+        default:"user",
+        required:true,
+    },
     // username,hash,salt field and hashed password 
     // automatically added by password-local-mongoose
 });

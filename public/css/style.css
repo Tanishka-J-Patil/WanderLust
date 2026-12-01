@@ -98,6 +98,13 @@ body {
     text-decoration: none;
 }
 
+.listing-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+}
+
 /* after cliking card some hovering */
 .card-img-overlay {
     opacity: 0;
