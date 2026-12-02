@@ -76,10 +76,12 @@ const sessionOptions={
     }
 };
 
-// basic api creation
-// app.get("/",(req,res)=>{
-//     res.send("Hi, I am root");
-// });
+app.get("/", (req, res) => {
+  if (req.isAuthenticated()) {
+    return res.redirect("/listings");
+  }
+  res.redirect("/login");
+});
 
 
     
