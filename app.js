@@ -76,17 +76,6 @@ const sessionOptions={
     }
 };
 
-app.get("/", (req, res) => {
-  if (req.isAuthenticated()) {
-    return res.redirect("/listings");
-  }
-  res.redirect("/login");
-});
-
-
-    
-
-
 app.use(session(sessionOptions));
 app.use(flash());
 
@@ -108,6 +97,13 @@ app.use((req,res,next)=>{
     res.locals.currUser=req.user;//means curr session is going on for which user 
     res.locals.page = '';
     next();
+});
+
+app.get("/", (req, res) => {
+  if (req.isAuthenticated()) {
+    return res.redirect("/listings");
+  }
+  res.redirect("/login");
 });
 
 // app.get("/demouser",async(req,res)=>{
