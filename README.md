@@ -4,7 +4,6 @@
 ![Express.js](https://img.shields.io/badge/Express.js-Backend-black)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-green)
 ![Cloudinary](https://img.shields.io/badge/Cloudinary-Image%20Storage-blue)
-![License](https://img.shields.io/badge/License-MIT-yellow)
 
 ---
 
@@ -18,7 +17,7 @@ The application follows the MVC (Model-View-Controller) architecture and impleme
 
 ## 🚀 Live Demo
 
-🔗 https://wanderlust-h0hr.onrender.com
+🔗 https://wanderlust-ai-vd5f.onrender.com
 
 
 ## 📸 Project Screenshots
